@@ -1,0 +1,4 @@
+# Spielerdaten nie einchecken – nur den Ordner selbst erhalten
+*
+!.gitignore
+!.htaccess

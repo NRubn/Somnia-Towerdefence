@@ -1,0 +1,12 @@
+services:
+  somnia:
+    build: .
+    ports:
+      - "8080:80"
+    environment:
+      # Eigene IDs mit `id -u` und `id -g` ermitteln, dann gehört data/players.json dir statt UID 33
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+    volumes:
+      - ./data:/var/www/html/data
+    restart: unless-stopped
