@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'self'; form-action 'self'">
+<title>Konto löschen – Somnia Defense</title><link rel="stylesheet" href="assets/style.css"></head><body>
+<main class="page">
+<h1>Konto löschen</h1>
+<p>Hier kannst du dein Somnia-Defense-Konto samt Spielstand, freigeschalteten Türmen und Bestenlisten-Einträgen dauerhaft löschen. Das lässt sich nicht rückgängig machen.</p>
+<form id="f" class="box form">
+  <label>Name <input id="n" autocomplete="username" required maxlength="20"></label>
+  <label>Passwort <input id="p" type="password" autocomplete="current-password" required maxlength="72"></label>
+  <button class="btn pri">Konto endgültig löschen</button>
+</form>
+<p id="msg" class="err" role="status"></p>
+<p><a href="./">Zurück zum Spiel</a></p>
+</main>
+<script type="module" src="assets/js/delete.js"></script>
+</body></html>

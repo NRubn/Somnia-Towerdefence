@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'">
+<meta name="theme-color" content="#080812">
+<title>Somnia Defense</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div id="v-menu" class="view" hidden>
+  <header class="top">
+    <h1>Somnia Defense</h1>
+    <div class="stats">
+      <span class="chip">Spieler <b id="m-name"></b></span>
+      <span class="chip">Punkte <b id="m-points"></b></span>
+      <span class="chip" id="m-net"></span>
+    </div>
+    <div class="ctl"><button class="btn" id="m-auth" type="button"></button></div>
+  </header>
+  <main class="menu">
+    <p class="flash" id="m-flash" hidden></p>
+    <p class="hint" id="m-pending"></p>
+    <section><h2>Level wählen</h2><div class="cards" id="m-levels"></div></section>
+    <section><h2>Türme freischalten</h2><div class="cards" id="m-unlock"></div></section>
+    <section>
+      <h2>Bestenliste</h2>
+      <div class="tabs" id="b-levels"></div>
+      <div class="tabs" id="b-scope"></div>
+      <div class="box" id="m-board"></div>
+    </section>
+    <p class="hint links"><a href="datenschutz.html">Datenschutz</a> · <a href="impressum.html">Impressum</a> · <a href="konto-loeschen.html">Konto löschen</a></p>
+  </main>
+</div>
+
+<div id="v-auth" class="view" hidden>
+  <main class="auth">
+    <h1>Somnia Defense</h1>
+    <form id="a-form" class="box form" novalidate>
+      <h2 id="a-title">Anmelden</h2>
+      <p class="err" id="a-err" role="alert"></p>
+      <label>Name <input id="a-name" autocomplete="username" maxlength="20"></label>
+      <label>Passwort <input id="a-pw" type="password" autocomplete="current-password" maxlength="72"></label>
+      <label id="a-pw2l" hidden>Passwort wiederholen <input id="a-pw2" type="password" autocomplete="new-password" maxlength="72"></label>
+      <label class="chk" id="a-mergel" hidden><input type="checkbox" id="a-merge" checked> Gast-Fortschritt in dieses Konto übernehmen</label>
+      <button class="btn pri" id="a-submit">Anmelden</button>
+      <button type="button" class="btn" id="a-switch"></button>
+      <button type="button" class="btn" id="a-back">Zurück</button>
+    </form>
+  </main>
+</div>
+
+<div id="v-game" class="view" hidden>
+  <header class="top">
+    <h1>Somnia Defense</h1>
+    <div class="stats">
+      <span class="chip" id="g-level"></span>
+      <span class="chip">Leben <b id="lives"></b></span>
+      <span class="chip">Gold <b id="gold"></b></span>
+      <span class="chip">Welle <b id="wave"></b></span>
+      <span class="chip">Score <b id="score"></b></span>
+    </div>
+    <div class="ctl">
+      <label class="chip chk"><input type="checkbox" id="auto"> Autostart</label>
+      <button class="btn" id="quit" type="button">Beenden</button>
+      <button class="btn" id="pause" type="button">Pause</button>
+      <button class="btn acc" id="speed" type="button">1x</button>
+      <button class="btn pri" id="start" type="button"></button>
+    </div>
+  </header>
+  <div class="rothint" id="rothint" hidden><span>Tipp: Quer halten gibt ein größeres Spielfeld.</span><button type="button" id="rothint-x" aria-label="Hinweis schließen">✕</button></div>
+  <main class="game">
+    <div id="stage"></div>
+    <aside>
+      <div class="box" id="bx-towers"><h2>Türme</h2><div id="towers"></div></div>
+      <div class="box" id="panel"></div>
+      <div class="box keys" id="bx-keys">Tasten: 1–4 Turm wählen, Esc abwählen, Leertaste Pause, N nächste Welle, F Tempo, A Autostart, U Upgrade, S verkaufen.</div>
+    </aside>
+  </main>
+</div>
+
+<noscript>Somnia Defense braucht JavaScript.</noscript>
+<script type="module" src="assets/js/app.js"></script>
+</body>
+</html>

@@ -1,5 +1,13 @@
 (()=>{
 "use strict";
+// Fehler sichtbar machen statt leerem Spielfeld
+addEventListener("error",e=>{
+  const s=document.getElementById("stage");if(!s)return;
+  const d=document.createElement("pre");
+  d.style.cssText="position:absolute;inset:0;margin:0;padding:16px;color:#fb7185;white-space:pre-wrap;overflow:auto;background:#0a0a14";
+  d.textContent="Fehler im Spiel: "+e.message+(e.lineno?" (game.js Zeile "+e.lineno+")":"");
+  s.appendChild(d);
+});
 const $=s=>document.querySelector(s);
 const C=JSON.parse(document.getElementById("cfg").textContent);
 const GW=16,GH=11,MAXW=C.level.waves,UP=[45,75,130];
@@ -206,7 +214,7 @@ function buildBg(){
 }
 function resize(){
   const r=stage.getBoundingClientRect();W=r.width;H=r.height;dpr=window.devicePixelRatio||1;
-  if(!W||!H)return;
+  if(!W||!H){requestAnimationFrame(resize);return}
   cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
   cell=Math.min(W/GW,H/GH);ox=(W-cell*GW)/2;oy=(H-cell*GH)/2;buildBg();
 }

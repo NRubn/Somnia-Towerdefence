@@ -51,5 +51,5 @@ page_head($lv['name']);
   </aside>
 </main>
 <script type="application/json" id="cfg"><?= json_encode($cfg, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
-<script src="assets/game.js"></script>
+<script src="<?= e(asset('assets/game.js')) ?>"></script>
 <?php page_foot();
