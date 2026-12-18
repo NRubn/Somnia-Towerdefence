@@ -1,3 +1,3 @@
 <?php
-require __DIR__ . '/../app/legal.php';
-legal_page('datenschutz', 'Datenschutzerklärung');
+require __DIR__ . "/legal-page.php";
+legal_page("datenschutz", "Datenschutzerklärung");

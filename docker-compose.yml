@@ -7,6 +7,8 @@ services:
       # Eigene IDs mit `id -u` und `id -g` ermitteln, dann gehört data/players.json dir statt UID 33
       PUID: ${PUID:-1000}
       PGID: ${PGID:-1000}
+      # Zum Fehlersuchen einkommentieren (zeigt PHP-Fehler im Browser, danach wieder entfernen):
+      # APP_DEBUG: "1"
     volumes:
       - ./data:/var/www/html/data
       - ./legal:/var/www/html/legal:ro

@@ -16,3 +16,8 @@ Gibt es die echte Datei noch nicht, zeigt die Seite die Vorlage mit einem Hinwei
 
 Beim Hosting den Ordner `legal/` neben `app/` und `data/` hochladen (nicht in `public/`).
 Auf Geräten mit der App wird die Seite beim ersten Besuch für den Offline-Betrieb gemerkt. Nach größeren Textänderungen reicht ein erneuter Aufruf mit Netz.
+
+## Wenn die Seite einen Fehler (HTTP 500) zeigt
+- Der Text liegt in `legal/impressum.html` bzw. `legal/datenschutz.html` (Ordner `legal/` neben `app/`, **nicht** in `public/`). Dateien `impressum.php` oder `impressum.html` direkt in `public/` werden nicht gebraucht und sollten dort nicht liegen: `public/impressum.php` gehört zum Spiel und darf nicht überschrieben werden.
+- Die Fehlermeldung steht im Server-Log. Bei Docker: `docker compose logs somnia --tail 30`. Bei WebGo im Panel unter den Fehlerprotokollen.
+- Bei Docker nach einem Update immer neu bauen: `docker compose up --build`.
