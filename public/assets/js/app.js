@@ -2,6 +2,8 @@ import * as store from "./store.js";
 import * as api from "./api.js";
 import { derive, runResult, uid } from "./shared.js";
 import { startGame } from "./engine.js";
+import * as audio from "./audio.js";
+import { sfx } from "./audio.js";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -83,6 +85,7 @@ function unlock(id) {
   if (d.points < cfg.unlockCost) return flash("Nicht genug Punkte.");
   prof.outbox.push({ id: uid(), type: "unlock", tower: id });
   store.save(prof);
+  sfx("unlock");
   flash(cfg.lockedTowers[id].name + " freigeschaltet!");
   render(); trySync();
 }
@@ -210,8 +213,30 @@ async function authButton() {
 }
 
 /* ---------- Start ---------- */
+function bindAudio() {
+  const P = audio.prefs, $s = id => document.getElementById(id);
+  $s("s-sfx").checked = P.sfx; $s("s-sfxv").value = Math.round(P.sfxVol * 100);
+  $s("s-mus").checked = P.music; $s("s-musv").value = Math.round(P.musVol * 100);
+  $s("s-sfx").onchange = e => audio.setPref("sfx", e.target.checked);
+  $s("s-mus").onchange = e => audio.setPref("music", e.target.checked);
+  $s("s-sfxv").oninput = e => audio.setPref("sfxVol", e.target.value / 100);
+  $s("s-sfxv").onchange = () => sfx("shoot_seele");
+  $s("s-musv").oninput = e => audio.setPref("musVol", e.target.value / 100);
+  $s("s-next").onclick = () => audio.nextTrack();
+  audio.onTrack((name, count) => {
+    $s("s-next").hidden = count < 2;
+    $s("s-track").textContent = count ? (name ? "Läuft: " + name : count + (count === 1 ? " Musikstück" : " Musikstücke") + " gefunden") : "Keine Musikstücke vorhanden.";
+  });
+  // Browser erlauben Ton erst nach der ersten Berührung
+  const first = () => { audio.unlock(); removeEventListener("pointerdown", first, true); removeEventListener("keydown", first, true) };
+  addEventListener("pointerdown", first, true); addEventListener("keydown", first, true);
+  audio.init();
+}
+
 function bind() {
+  bindAudio();
   document.addEventListener("click", e => {
+    if ((!$("#v-menu").hidden || !$("#v-auth").hidden) && e.target.closest("button,.tab")) sfx("click");
     const t = e.target.closest("[data-unlock],[data-level],[data-bl],[data-bs]");
     if (!t || t.disabled) return;
     if (t.dataset.unlock) unlock(t.dataset.unlock);
@@ -225,6 +250,7 @@ function bind() {
   $("#a-switch").onclick = () => showAuth(authMode === "login" ? "register" : "login");
   $("#a-back").onclick = () => { show("v-menu"); render() };
   addEventListener("resize", measure);
+  new ResizeObserver(measure).observe(document.querySelector("#v-game .top"));   // Kopfzeile kann nachträglich umbrechen
   addEventListener("orientationchange", () => setTimeout(measure, 200));
   addEventListener("online", () => { online = true; refreshSession() });
   addEventListener("offline", () => { online = false; render() });

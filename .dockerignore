@@ -1,0 +1,6 @@
+data/*
+!data/.gitignore
+!data/.htaccess
+.git
+.env
+store/

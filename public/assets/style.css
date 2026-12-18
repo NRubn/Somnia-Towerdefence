@@ -27,6 +27,11 @@ h3{margin:0 0 4px;font-size:1.05rem}
 .ok{color:var(--ok)}
 .flash{padding:10px 14px;border:1px solid var(--acc);border-radius:10px;background:#7c5cff1f;margin:0}
 input[type=checkbox]{width:16px;height:16px;padding:0;accent-color:var(--acc)}
+input[type=range]{width:100%;height:auto;padding:0;border:0;background:transparent;accent-color:var(--acc)}
+.set{display:flex;flex-direction:column;gap:10px}
+.setrow{display:grid;grid-template-columns:minmax(120px,170px) minmax(0,1fr);align-items:center;gap:12px}
+.setrow.info{display:flex;justify-content:space-between;flex-wrap:wrap}
+.btn.off{opacity:.55;text-decoration:line-through}
 /* Anmeldung */
 .auth{max-width:380px;margin:8vh auto;padding:0 16px;text-align:center}
 .form{display:flex;flex-direction:column;gap:12px;text-align:left;margin-top:16px}
@@ -91,8 +96,8 @@ aside{display:flex;flex-direction:column;gap:12px}
   #v-game .stats{grid-area:stats;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
   #v-game .chip{text-align:center;padding:4px 6px;font-size:.78rem}
   #v-game #stage{grid-area:stage;width:100%;max-height:none}
-  #v-game .ctl{grid-area:ctl;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-  #v-game .ctl .btn,#v-game .ctl .chip{height:44px;padding:0 4px;justify-content:center;display:inline-flex;align-items:center;gap:6px}
+  #v-game .ctl{grid-area:ctl;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  #v-game .ctl .btn,#v-game .ctl .chip{height:44px;padding:0 4px;justify-content:center;display:inline-flex;align-items:center;gap:6px;font-size:.85rem}
   #v-game #start{grid-column:1/-1;order:-1;height:48px;font-size:1rem}
   #bx-towers{grid-area:towers;padding:8px}
   #panel{grid-area:panel;padding:10px}
@@ -106,7 +111,7 @@ aside{display:flex;flex-direction:column;gap:12px}
   .grid3{margin:6px 0}
   #panel h2{margin-bottom:4px}
   #panel .col{flex-direction:row}
-  #panel .col .btn{flex:1;height:44px}
+  #panel .col .btn{flex:1;height:44px;white-space:nowrap;font-size:.85rem;padding:0 6px}
 }
 
 /* ---------- Handy quer: Spielfeld füllt die Höhe, Seitenleiste rechts daneben ---------- */
@@ -116,7 +121,9 @@ aside{display:flex;flex-direction:column;gap:12px}
   #v-game .top{padding:6px 10px;gap:6px 10px;flex:none}
   #v-game h1,#v-game #g-level,#v-game #bx-keys,#bx-towers h2{display:none}
   #v-game .chip{padding:3px 9px;font-size:.78rem}
-  #v-game .ctl .btn,#v-game .ctl .chip{height:36px;padding:0 12px;display:inline-flex;align-items:center}
+  #v-game .ctl{gap:6px}
+  #v-game .ctl .btn,#v-game .ctl .chip{height:34px;padding:0 9px;font-size:.8rem;display:inline-flex;align-items:center}
+  #v-game .stats{gap:6px}
   /* --hh = Höhe der Kopfzeile (wird per JS gesetzt) */
   #v-game .game{--sh:calc(100dvh - var(--hh,52px) - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
     flex:none;width:100%;grid-template-columns:calc(var(--sh)*16/11) minmax(0,1fr);grid-template-rows:var(--sh);gap:8px;padding:8px 10px 0}

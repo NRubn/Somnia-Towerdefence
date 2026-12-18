@@ -21,4 +21,5 @@ Header set Cache-Control "no-cache"
 
 AddType application/manifest+json .webmanifest
 AddType text/javascript .js
+AddType audio/mpeg .mp3
 Options -Indexes

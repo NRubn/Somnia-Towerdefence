@@ -1,0 +1,34 @@
+# Betriebssystem / Editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Geheimnisse und lokale Konfiguration
+.env
+.env.*
+!.env.example
+docker-compose.override.yml
+
+# Logs und Abhängigkeiten
+*.log
+vendor/
+node_modules/
+
+# Rechtstexte mit persönlichen Angaben (nur die Vorlagen *.example.html bleiben in Git)
+legal/*
+!legal/*.example.html
+!legal/README.md
+
+# Datenbank (zusätzlich zu data/.gitignore)
+data/*.sqlite*
+data/*.json
+
+# Android-Signaturschlüssel und Build-Ausgaben nie einchecken
+*.keystore
+*.jks
+keystore.properties
+somnia-android/
+*.aab
+*.apk

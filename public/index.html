@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob: data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'">
 <meta name="theme-color" content="#080812">
 <title>Somnia Defense</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -34,7 +34,15 @@
       <div class="tabs" id="b-scope"></div>
       <div class="box" id="m-board"></div>
     </section>
-    <p class="hint links"><a href="datenschutz.html">Datenschutz</a> · <a href="impressum.html">Impressum</a> · <a href="konto-loeschen.html">Konto löschen</a></p>
+    <section>
+      <h2>Einstellungen</h2>
+      <div class="box set">
+        <div class="setrow"><label class="chk"><input type="checkbox" id="s-sfx"> Soundeffekte</label><input type="range" id="s-sfxv" min="0" max="100" aria-label="Lautstärke Soundeffekte"></div>
+        <div class="setrow"><label class="chk"><input type="checkbox" id="s-mus"> Musik</label><input type="range" id="s-musv" min="0" max="100" aria-label="Lautstärke Musik"></div>
+        <div class="setrow info"><span class="hint" id="s-track"></span><button type="button" class="btn" id="s-next" hidden>Nächster Titel</button></div>
+      </div>
+    </section>
+    <p class="hint links"><a href="datenschutz.php">Datenschutz</a> · <a href="impressum.php">Impressum</a> · <a href="konto-loeschen.html">Konto löschen</a></p>
   </main>
 </div>
 
@@ -66,10 +74,11 @@
       <span class="chip">Score <b id="score"></b></span>
     </div>
     <div class="ctl">
-      <label class="chip chk"><input type="checkbox" id="auto"> Autostart</label>
+      <label class="chip chk" title="Nächste Welle automatisch starten"><input type="checkbox" id="auto"> Auto</label>
       <button class="btn" id="quit" type="button">Beenden</button>
       <button class="btn" id="pause" type="button">Pause</button>
       <button class="btn acc" id="speed" type="button">1x</button>
+      <button class="btn" id="snd" type="button" aria-pressed="true" title="Ton an/aus (M)">Ton</button>
       <button class="btn pri" id="start" type="button"></button>
     </div>
   </header>
@@ -79,7 +88,7 @@
     <aside>
       <div class="box" id="bx-towers"><h2>Türme</h2><div id="towers"></div></div>
       <div class="box" id="panel"></div>
-      <div class="box keys" id="bx-keys">Tasten: 1–4 Turm wählen, Esc abwählen, Leertaste Pause, N nächste Welle, F Tempo, A Autostart, U Upgrade, S verkaufen.</div>
+      <div class="box keys" id="bx-keys">Tasten: 1–4 Turm wählen, Esc abwählen, Leertaste Pause, N nächste Welle, F Tempo, A Autostart, M Ton, U Upgrade, S verkaufen.</div>
     </aside>
   </main>
 </div>

@@ -1,24 +1,39 @@
 // Service Worker: Spieldateien vorab laden, danach "Netz zuerst, sonst Cache".
-const VER = "somnia-v2";
+const VER = "somnia-v6";
+const MUSIC = "somnia-music";   // Musik wird beim ersten Abspielen gemerkt (höchstens 12 Titel)
 const CORE = [
   "./", "index.html", "game-config.json", "manifest.webmanifest", "assets/style.css",
-  "assets/js/app.js", "assets/js/engine.js", "assets/js/store.js", "assets/js/api.js", "assets/js/shared.js", "assets/js/delete.js",
+  "assets/js/app.js", "assets/js/engine.js", "assets/js/audio.js", "assets/js/store.js", "assets/js/api.js", "assets/js/shared.js", "assets/js/delete.js",
   "assets/icons/icon-192.png", "assets/icons/icon-512.png", "assets/icons/icon-maskable-512.png",
-  "impressum.html", "datenschutz.html", "konto-loeschen.html"
+  "konto-loeschen.html"
 ];
+const OPTIONAL = ["impressum.php", "datenschutz.php"];   // dynamisch erzeugt, Fehler beim Laden sind unkritisch
 const API = new URL("api/", self.registration.scope).pathname;
+const MUS = new URL("resource/music/", self.registration.scope).pathname;
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(VER).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VER).then(async c => { await c.addAll(CORE); await Promise.allSettled(OPTIONAL.map(u => c.add(u))) }).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VER).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VER && k !== MUSIC).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== "GET" || u.origin !== location.origin || u.pathname.startsWith(API)) return;
-  e.respondWith(netFirst(r));
+  e.respondWith(u.pathname.startsWith(MUS) ? music(r) : netFirst(r));
 });
+async function music(r) {
+  const c = await caches.open(MUSIC);
+  const hit = await c.match(r);
+  if (hit) return hit;
+  const res = await fetch(r);
+  if (res.status === 200) {
+    await c.put(r, res.clone());
+    const ks = await c.keys();
+    for (const k of ks.slice(0, Math.max(0, ks.length - 12))) await c.delete(k);
+  }
+  return res;
+}
 async function netFirst(r) {
   const c = await caches.open(VER);
   try {

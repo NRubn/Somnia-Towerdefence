@@ -1,4 +1,5 @@
 // Spiel-Engine (Canvas). Kennt weder Server noch Konto: Ergebnisse gehen über hooks.onEnd.
+import { sfx, prefs, setPref } from "./audio.js";
 const GW = 16, GH = 11, UP = [45, 75, 130];
 
 const TW = {
@@ -89,26 +90,27 @@ export function startGame(C, hooks) {
   }
   function place(x, y) {
     if (x < 0 || y < 0 || x >= GW || y >= GH) return;
-    if (PATH.has(x + "," + y)) return toast("Der Pfad ist blockiert");
-    if (G.towers.some(t => t.x === x && t.y === y)) return toast("Feld besetzt");
+    if (PATH.has(x + "," + y)) { sfx("deny"); return toast("Der Pfad ist blockiert") }
+    if (G.towers.some(t => t.x === x && t.y === y)) { sfx("deny"); return toast("Feld besetzt") }
     const d = TW[pick];
-    if (G.gold < d.c) return toast("Nicht genug Gold");
+    if (G.gold < d.c) { sfx("deny"); return toast("Nicht genug Gold") }
     const t = { id: G.id++, x, y, type: pick, lvl: 1, cd: 0, spent: d.c }; stat(t);
-    G.towers.push(t); G.gold -= d.c; burst(x + .5, y + .5, d.col, 12, 4); dirty = true;
+    G.towers.push(t); G.gold -= d.c; burst(x + .5, y + .5, d.col, 12, 4); sfx("build"); dirty = true;
   }
   function upgrade() {
     const t = G.towers.find(t => t.id === sel); if (!t) return;
-    if (t.lvl >= 4) return toast("Maximale Stufe");
-    const c = UP[t.lvl - 1]; if (G.gold < c) return toast("Nicht genug Gold");
-    G.gold -= c; t.spent += c; t.lvl++; stat(t); toast("Stufe " + t.lvl); dirty = true;
+    if (t.lvl >= 4) { sfx("deny"); return toast("Maximale Stufe") }
+    const c = UP[t.lvl - 1]; if (G.gold < c) { sfx("deny"); return toast("Nicht genug Gold") }
+    G.gold -= c; t.spent += c; t.lvl++; stat(t); sfx("upgrade"); toast("Stufe " + t.lvl); dirty = true;
   }
   function sell() {
     const t = G.towers.find(t => t.id === sel); if (!t) return;
-    const g = Math.floor(t.spent * .7); G.gold += g; G.towers = G.towers.filter(x => x !== t); sel = null; toast("+" + g + " Gold"); dirty = true;
+    const g = Math.floor(t.spent * .7); G.gold += g; G.towers = G.towers.filter(x => x !== t); sel = null; sfx("sell"); toast("+" + g + " Gold"); dirty = true;
   }
   function startWave() {
     if (G.running || G.state === "over" || G.state === "won") return;
     G.queue = genWave(G.wave); G.boss = G.wave % 5 === 0; G.spawnT = 650; G.running = true; G.state = "playing"; dirty = true;
+    sfx(G.boss ? "boss" : "wave");
   }
   function spawn() {
     const k = G.queue.shift(), d = EN[k], boss = G.boss && G.queue.length === 0;
@@ -116,14 +118,14 @@ export function startGame(C, hooks) {
     G.enemies.push({ id: G.id++, k, d: 0, x: PTS[0][0], y: PTS[0][1], hp, max: hp, sp: d.sp, g: d.g * (boss ? 2 : 1), col: d.col, sz: d.sz * (boss ? 1.6 : 1), boss, slowUntil: 0, slowF: 1, inv: false, dead: false });
   }
   function kill(e) {
-    e.dead = true; G.gold += e.g; G.score += (e.boss ? 100 : 20) + Math.floor(e.max); burst(e.x, e.y, e.col, 14, 5); dirty = true;
+    e.dead = true; G.gold += e.g; G.score += (e.boss ? 100 : 20) + Math.floor(e.max); burst(e.x, e.y, e.col, 14, 5); sfx(e.boss ? "killboss" : "kill"); dirty = true;
   }
   function hit(p) {
     const list = p.aoe ? G.enemies.filter(e => !e.dead && Math.hypot(e.x - p.tg.x, e.y - p.tg.y) <= p.aoe) : [p.tg];
     for (const e of list) {
       e.hp -= p.dmg; if (p.slow) { e.slowUntil = G.time + 1500; e.slowF = 1 - p.slow }
       burst(e.x, e.y, p.col, 6, 4);
-      if (e.hp <= 0 && !e.dead) kill(e);
+      if (e.hp <= 0 && !e.dead) kill(e); else sfx("hit");
     }
   }
   function update(s) {
@@ -135,7 +137,7 @@ export function startGame(C, hooks) {
       if (e.dead) continue;
       if (e.k === "phasen") e.inv = ((G.time + e.id * 370) % 2000) < 800;
       e.d += e.sp * (G.time < e.slowUntil ? e.slowF : 1) * s;
-      if (e.d >= TOT) { e.dead = true; G.lives -= e.boss ? 3 : 1; dirty = true; if (G.lives <= 0) { G.lives = 0; endGame(false); return } continue }
+      if (e.d >= TOT) { e.dead = true; G.lives -= e.boss ? 3 : 1; sfx("life"); dirty = true; if (G.lives <= 0) { G.lives = 0; endGame(false); return } continue }
       const p = posAt(e.d); e.x = p[0]; e.y = p[1];
     }
     for (const t of G.towers) {
@@ -145,7 +147,7 @@ export function startGame(C, hooks) {
         if (e.dead || e.inv || Math.hypot(e.x - cx, e.y - cy) > t.range) continue;
         if (!best || e.d > best.d) best = e;
       }
-      if (best) { G.proj.push({ x: cx, y: cy, tg: best, dmg: t.dmg, aoe: t.aoe, slow: t.slow, col: TW[t.type].pc }); t.cd = t.rate }
+      if (best) { sfx("shoot_" + t.type); G.proj.push({ x: cx, y: cy, tg: best, dmg: t.dmg, aoe: t.aoe, slow: t.slow, col: TW[t.type].pc }); t.cd = t.rate }
     }
     for (let i = G.proj.length - 1; i >= 0; i--) {
       const p = G.proj[i];
@@ -161,6 +163,7 @@ export function startGame(C, hooks) {
     if (G.running && G.state === "playing" && !G.queue.length && !G.enemies.length) {
       G.running = false; const done = G.wave;
       G.score += 100; G.gold += 25 + Math.floor((done + 1) * 1.5); dirty = true;
+      if (done < MAXW) sfx("clear");
       if (done >= MAXW) { endGame(true); return }
       G.wave++; toast("Welle " + done + " geschafft");
       if (G.wave % 5 === 0) setTimeout(() => { if (!dead) toast("Bosswelle " + G.wave + " kommt") }, 1900);
@@ -176,6 +179,7 @@ export function startGame(C, hooks) {
   }
   async function endGame(win) {
     G.state = win ? "won" : "over"; G.running = false; dirty = true;
+    sfx(win ? "win" : "lose");
     const title = win ? "Somnia gerettet" : "Der Traum ist zerbrochen";
     $("#ovc").innerHTML = "<h2>" + title + "</h2><p>Speichere…</p>";
     $("#ov").classList.add("on");
@@ -289,7 +293,7 @@ export function startGame(C, hooks) {
   }).join("");
   $("#towers").onclick = e => {
     const b = e.target.closest(".tw"); if (!b || b.disabled) return;
-    pick = pick === b.dataset.t ? null : b.dataset.t; sel = null; armed = null; dirty = true;
+    pick = pick === b.dataset.t ? null : b.dataset.t; sel = null; armed = null; sfx("click"); dirty = true;
   };
   function cellAt(e) {
     const r = cv.getBoundingClientRect();
@@ -317,8 +321,11 @@ export function startGame(C, hooks) {
   const toggleAuto = () => { const a = $("#auto"); a.checked = !a.checked; saveAuto() };
   try { $("#auto").checked = localStorage.getItem("somnia_auto") === "1" } catch (e) {}
   $("#auto").onchange = saveAuto;
-  $("#pause").onclick = () => { paused = !paused; dirty = true };
-  $("#speed").onclick = toggleSpeed;
+  $("#pause").onclick = () => { paused = !paused; sfx("click"); dirty = true };
+  $("#speed").onclick = () => { sfx("click"); toggleSpeed() };
+  const sndBtn = () => { const b = $("#snd"); b.classList.toggle("off", prefs.muted); b.setAttribute("aria-pressed", String(!prefs.muted)) };
+  $("#snd").onclick = () => { setPref("muted", !prefs.muted); sndBtn() };
+  sndBtn();
   $("#start").onclick = startWave;
   $("#quit").onclick = async () => { await finishOnce(false); hooks.onMenu() };
   on(window, "keydown", e => {
@@ -328,6 +335,7 @@ export function startGame(C, hooks) {
     else if (k === "escape") { pick = null; sel = null; armed = null }
     else if (k === " ") { e.preventDefault(); paused = !paused }
     else if (k === "n") startWave();
+    else if (k === "m") { setPref("muted", !prefs.muted); sndBtn() }
     else if (k === "f") toggleSpeed();
     else if (k === "a") toggleAuto();
     else if (k === "u") upgrade();
@@ -358,7 +366,7 @@ export function startGame(C, hooks) {
   return function destroy() {
     dead = true; clearTimeout(toastT); ro.disconnect();
     offs.forEach(f => f());
-    ["#pause", "#speed", "#start", "#quit", "#towers"].forEach(s => { const el = $(s); if (el) el.onclick = null });
+    ["#pause", "#speed", "#start", "#quit", "#towers", "#snd"].forEach(s => { const el = $(s); if (el) el.onclick = null });
     stage.innerHTML = "";
   };
 }
