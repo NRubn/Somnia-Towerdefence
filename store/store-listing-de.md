@@ -8,10 +8,10 @@ Somnia Defense
 ## Kurzbeschreibung (75 Zeichen)
 Tower-Defense im Traumland: Türme bauen, Albträume abwehren – auch offline.
 
-## Vollständige Beschreibung (1372 Zeichen)
+## Vollständige Beschreibung (1479 Zeichen)
 Verteidige Somnia, die Traumwelt, gegen immer stärkere Albträume!
 
-Baue Türme entlang des Pfades, rüste sie auf und halte 20 bis 30 Wellen durch – inklusive Bosskämpfen alle fünf Wellen.
+Baue Türme entlang der Pfade, rüste sie auf und halte 20 bis 30 Wellen durch – inklusive Bosskämpfen alle fünf Wellen.
 
 SPIELE ÜBERALL
 • Läuft komplett offline – im Zug, im Flugzeug, ohne Netz
@@ -25,14 +25,14 @@ VIER TÜRME, VIER STRATEGIEN
 • Sternenregen – Flächenschaden (freischaltbar)
 Jeder Turm lässt sich in drei Stufen verbessern oder mit Gewinn verkaufen.
 
-VIER LEVEL
-• Traumpfad – 20 Wellen, der klassische Weg
-• Schlangenpfad – 25 Wellen, lang und gewunden
-• Zickzack – 30 Wellen, kurz und gnadenlos
-• Zufallslevel – bei jedem Start ein neuer Pfad
+ACHT LEVEL, ZWEI LANES
+• Von der klassischen Strecke bis zum Labyrinth: acht Level mit 20 bis 30 Wellen
+• Ab Level 4 greifen Gegner auf zwei Lanes gleichzeitig an – auch gekreuzt oder von beiden Seiten
+• Zufallslevel: bei jedem Start neue Pfade
+• Schalte neue Level mit deinen Punkten frei
 
 SAMMLE PUNKTE, SCHALTE TÜRME FREI
-Für jede Runde bekommst du Punkte. Mit 1000 Punkten schaltest du einen neuen Turm frei.
+Für jede Runde bekommst du Punkte. Damit schaltest du neue Türme (1000 Punkte) und neue Level frei.
 
 BESTENLISTEN
 Vergleiche dich online mit anderen Spielern oder jage deinen eigenen Rekord in der lokalen Bestenliste – auch offline.

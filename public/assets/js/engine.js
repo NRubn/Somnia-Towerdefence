@@ -28,8 +28,36 @@ function randomPath(seed) {
   }
   p.push([16.5, y + .5]); return p;
 }
-function genWave(w) {
-  const n = 8 + (w - 1) * 2, q = [];
+/** Alle Gitterzellen, über die ein Pfad läuft ("x,y"). */
+function cellsOf(pts) {
+  const s = new Set();
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1];
+    for (let x = Math.floor(Math.min(a[0], b[0])); x <= Math.floor(Math.max(a[0], b[0])); x++)
+      for (let y = Math.floor(Math.min(a[1], b[1])); y <= Math.floor(Math.max(a[1], b[1])); y++) s.add(x + "," + y);
+  }
+  return s;
+}
+/**
+ * Zufallslevel: je nach Startwert 1 oder 2 Lanes. Die zweite läuft von rechts nach links (und ist ggf. gespiegelt).
+ * Es werden mehrere Kandidaten erzeugt, gewählt wird der, dessen Lane am wenigsten an der ersten klebt,
+ * damit keine zusammengeschmolzenen Korridore entstehen.
+ */
+function randomLanes(seed) {
+  const a = randomPath(seed);
+  if (rng(seed ^ 0x9e3779b9)() < .4) return [a];
+  const ca = cellsOf(a), near = new Set();
+  for (const c of ca) { const [x, y] = c.split(",").map(Number); for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) near.add((x + dx) + "," + (y + dy)) }
+  let best = null, bestScore = Infinity;
+  for (let k = 0; k < 150 && bestScore > 2; k++) {
+    const b = randomPath(seed + 101 + k * 13).map(p => [16 - p[0], k % 2 ? 11 - p[1] : p[1]]);
+    let score = 0; for (const c of cellsOf(b)) if (near.has(c)) score++;
+    if (score < bestScore) { best = b; bestScore = score }
+  }
+  return [a, best];
+}
+function genWave(w, mul) {
+  const n = Math.round((8 + (w - 1) * 2) * mul), q = [];
   for (let i = 0; i < n; i++) {
     const r = Math.random(); let k = "laeufer";
     if (w >= 7) k = r < .3 ? "laeufer" : r < .6 ? "alptraum" : r < .8 ? "phasen" : "koloss";
@@ -42,7 +70,7 @@ function genWave(w) {
 }
 
 /**
- * C = { level:{id,name,waves,hpMul,path|null}, seed, unlocked:[...] }
+ * C = { level:{id,name,waves,hpMul,countMul,paths:[[…],…]|null}, seed, unlocked:[...] }
  * hooks = { onEnd(result)->{lines:[]}|Promise, onAgain(), onMenu() }
  * Liefert eine destroy()-Funktion.
  */
@@ -52,18 +80,23 @@ export function startGame(C, hooks) {
   const offs = [];
   const on = (t, ev, fn, o) => { t.addEventListener(ev, fn, o); offs.push(() => t.removeEventListener(ev, fn, o)) };
 
-  /* ---------- Pfad ---------- */
-  const PTS = C.level.path || randomPath(C.seed);
-  const SEG = [], PATH = new Set(); let TOT = 0;
-  for (let i = 0; i < PTS.length - 1; i++) {
-    const a = PTS[i], b = PTS[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    SEG.push({ a, b, l, s: TOT }); TOT += l;
-    for (let x = Math.floor(Math.min(a[0], b[0])); x <= Math.floor(Math.max(a[0], b[0])); x++)
-      for (let y = Math.floor(Math.min(a[1], b[1])); y <= Math.floor(Math.max(a[1], b[1])); y++) PATH.add(x + "," + y);
+  /* ---------- Pfade (Lanes laufen gleichzeitig) ---------- */
+  const PATH = new Set();
+  function buildLane(pts) {
+    const seg = []; let tot = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      seg.push({ a, b, l, s: tot }); tot += l;
+    }
+    for (const c of cellsOf(pts)) PATH.add(c);
+    return { pts, seg, tot };
   }
-  function posAt(d) {
-    for (const s of SEG) if (d <= s.s + s.l) { const t = (d - s.s) / s.l; return [s.a[0] + (s.b[0] - s.a[0]) * t, s.a[1] + (s.b[1] - s.a[1]) * t] }
-    return PTS[PTS.length - 1];
+  const LANES = (C.level.paths || randomLanes(C.seed)).map(buildLane);
+  // Mehr Gegner pro Welle, wenn mehrere Lanes laufen (beim Zufallslevel nur bei 2 Lanes)
+  const COUNT_MUL = C.level.paths ? (C.level.countMul || 1) : (LANES.length > 1 ? (C.level.countMul || 1.4) : 1);
+  function posAt(L, d) {
+    for (const s of L.seg) if (d <= s.s + s.l) { const t = (d - s.s) / s.l; return [s.a[0] + (s.b[0] - s.a[0]) * t, s.a[1] + (s.b[1] - s.a[1]) * t] }
+    return L.pts[L.pts.length - 1];
   }
 
   /* ---------- Zustand ---------- */
@@ -109,13 +142,13 @@ export function startGame(C, hooks) {
   }
   function startWave() {
     if (G.running || G.state === "over" || G.state === "won") return;
-    G.queue = genWave(G.wave); G.boss = G.wave % 5 === 0; G.spawnT = 650; G.running = true; G.state = "playing"; dirty = true;
+    G.queue = genWave(G.wave, COUNT_MUL); G.boss = G.wave % 5 === 0; G.spawnT = 650; G.running = true; G.state = "playing"; dirty = true;
     sfx(G.boss ? "boss" : "wave");
   }
-  function spawn() {
-    const k = G.queue.shift(), d = EN[k], boss = G.boss && G.queue.length === 0;
+  function spawn(lane) {
+    const L = LANES[lane], k = G.queue.shift(), d = EN[k], boss = G.boss && G.queue.length === 0;
     const hp = d.hp * (1 + G.wave * .18) * C.level.hpMul * (boss ? 3 : 1);
-    G.enemies.push({ id: G.id++, k, d: 0, x: PTS[0][0], y: PTS[0][1], hp, max: hp, sp: d.sp, g: d.g * (boss ? 2 : 1), col: d.col, sz: d.sz * (boss ? 1.6 : 1), boss, slowUntil: 0, slowF: 1, inv: false, dead: false });
+    G.enemies.push({ id: G.id++, k, lane, tot: L.tot, d: 0, x: L.pts[0][0], y: L.pts[0][1], hp, max: hp, sp: d.sp, g: d.g * (boss ? 2 : 1), col: d.col, sz: d.sz * (boss ? 1.6 : 1), boss, slowUntil: 0, slowF: 1, inv: false, dead: false });
   }
   function kill(e) {
     e.dead = true; G.gold += e.g; G.score += (e.boss ? 100 : 20) + Math.floor(e.max); burst(e.x, e.y, e.col, 14, 5); sfx(e.boss ? "killboss" : "kill"); dirty = true;
@@ -132,20 +165,20 @@ export function startGame(C, hooks) {
     const ms = s * 1000; G.time += ms; G.real += s;
     if (!G.running && G.state === "playing" && $("#auto").checked) { G.autoT += ms; if (G.autoT >= 1500) { G.autoT = 0; startWave() } }
     else G.autoT = 0;
-    if (G.queue.length) { G.spawnT += ms; if (G.spawnT >= 650) { G.spawnT = 0; spawn() } }
+    if (G.queue.length) { G.spawnT += ms; if (G.spawnT >= 650) { G.spawnT = 0; for (let l = 0; l < LANES.length && G.queue.length; l++) spawn(l) } }
     for (const e of G.enemies) {
       if (e.dead) continue;
       if (e.k === "phasen") e.inv = ((G.time + e.id * 370) % 2000) < 800;
       e.d += e.sp * (G.time < e.slowUntil ? e.slowF : 1) * s;
-      if (e.d >= TOT) { e.dead = true; G.lives -= e.boss ? 3 : 1; sfx("life"); dirty = true; if (G.lives <= 0) { G.lives = 0; endGame(false); return } continue }
-      const p = posAt(e.d); e.x = p[0]; e.y = p[1];
+      if (e.d >= e.tot) { e.dead = true; G.lives -= e.boss ? 3 : 1; sfx("life"); dirty = true; if (G.lives <= 0) { G.lives = 0; endGame(false); return } continue }
+      const p = posAt(LANES[e.lane], e.d); e.x = p[0]; e.y = p[1];
     }
     for (const t of G.towers) {
       t.cd -= ms; if (t.cd > 0) continue;
       const cx = t.x + .5, cy = t.y + .5; let best = null;
       for (const e of G.enemies) {
         if (e.dead || e.inv || Math.hypot(e.x - cx, e.y - cy) > t.range) continue;
-        if (!best || e.d > best.d) best = e;
+        if (!best || e.d / e.tot > best.d / best.tot) best = e;
       }
       if (best) { sfx("shoot_" + t.type); G.proj.push({ x: cx, y: cy, tg: best, dmg: t.dmg, aoe: t.aoe, slow: t.slow, col: TW[t.type].pc }); t.cd = t.rate }
     }
@@ -208,7 +241,7 @@ export function startGame(C, hooks) {
     for (let i = 0; i <= GH; i++) { b.beginPath(); b.moveTo(0, i); b.lineTo(GW, i); b.stroke() }
     b.save(); b.beginPath(); b.rect(0, 0, GW, GH); b.clip();
     b.lineJoin = "miter"; b.lineCap = "butt";
-    const line = (w, c) => { b.strokeStyle = c; b.lineWidth = w; b.beginPath(); PTS.forEach((p, i) => i ? b.lineTo(p[0], p[1]) : b.moveTo(p[0], p[1])); b.stroke() };
+    const line = (w, c) => { b.strokeStyle = c; b.lineWidth = w; for (const L of LANES) { b.beginPath(); L.pts.forEach((p, i) => i ? b.lineTo(p[0], p[1]) : b.moveTo(p[0], p[1])); b.stroke() } };
     line(1.05, "#6366f133"); line(.85, "#151530"); line(.78, "#24245a");
     b.restore();
   }

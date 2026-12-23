@@ -9,14 +9,19 @@ function wave_eff(array $lv, int $wave, int $secs): int {
 
 function run_result(array $lv, int $wave, int $score, bool $won, int $secs): array {
     $w   = wave_eff($lv, $wave, $secs);
-    $cap = (int)floor(1000 * ($w ** 2.2) * $lv['hpMul']);
+    $cap = (int)floor(1000 * ($w ** 2.2) * $lv['hpMul'] * ($lv['countMul'] ?? 1));
     $s   = max(0, min($cap, $score));
     $won = $won && $w >= (int)$lv['waves'];
-    return ['score' => $s, 'wave' => $w, 'earned' => (int)floor($s / 10 * $lv['ptsMul']) + ($won ? 500 : 0)];
+    return ['score' => $s, 'wave' => $w, 'earned' => (int)floor($s / 10) + ($won ? 500 : 0)];
+}
+
+/** Ist das Level für den Spieler frei? (Kosten 0 = von Anfang an frei) */
+function level_open(array $cfg, string $lid, array $levels): bool {
+    return isset($cfg['levels'][$lid]) && ((int)($cfg['levels'][$lid]['unlockCost'] ?? 0) === 0 || in_array($lid, $levels, true));
 }
 
 /** Wendet ein Client-Ereignis an. Liefert einen Status-Text. */
-function apply_event(PDO $pdo, array $cfg, int $uid, array $ev, int &$points, array &$unlocked): string {
+function apply_event(PDO $pdo, array $cfg, int $uid, array $ev, int &$points, array &$unlocked, array &$levels): string {
     $type = (string)($ev['type'] ?? '');
 
     if ($type === 'unlock') {
@@ -29,9 +34,20 @@ function apply_event(PDO $pdo, array $cfg, int $uid, array $ev, int &$points, ar
         return 'ok';
     }
 
-    if ($type === 'run') {
+    if ($type === 'unlockLevel') {
         $lid = (string)($ev['level'] ?? '');
         if (!isset($cfg['levels'][$lid])) return 'rejected';
+        if (level_open($cfg, $lid, $levels)) return 'dup';
+        $cost = (int)$cfg['levels'][$lid]['unlockCost'];
+        if ($points < $cost) return 'rejected';
+        $points -= $cost;
+        $levels[] = $lid;
+        return 'ok';
+    }
+
+    if ($type === 'run') {
+        $lid = (string)($ev['level'] ?? '');
+        if (!level_open($cfg, $lid, $levels)) return 'rejected';
         $lv    = $cfg['levels'][$lid];
         $wave  = (int)($ev['wave'] ?? 1);
         $score = (int)($ev['score'] ?? 0);

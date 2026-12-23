@@ -44,6 +44,9 @@ function db(): PDO {
             id INTEGER PRIMARY KEY AUTOINCREMENT, ukey TEXT UNIQUE NOT NULL, name TEXT NOT NULL, pass TEXT NOT NULL,
             points INTEGER NOT NULL DEFAULT 0, unlocked TEXT NOT NULL DEFAULT \'[]\',
             fails INTEGER NOT NULL DEFAULT 0, lock_until INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL)');
+        // Ältere Datenbanken: Spalte für freigeschaltete Level nachrüsten
+        $cols = array_column($pdo->query('PRAGMA table_info(users)')->fetchAll(), 'name');
+        if (!in_array('levels', $cols, true)) $pdo->exec("ALTER TABLE users ADD COLUMN levels TEXT NOT NULL DEFAULT '[]'");
         $pdo->exec('CREATE TABLE IF NOT EXISTS events(user_id INTEGER NOT NULL, id TEXT NOT NULL, PRIMARY KEY(user_id,id))');
         $pdo->exec('CREATE TABLE IF NOT EXISTS runs(token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, level TEXT NOT NULL,
             started INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0)');
@@ -81,7 +84,12 @@ function current_user(): ?array {
 function require_user(): array { return current_user() ?? fail('Nicht angemeldet', 401); }
 
 function public_user(array $u): array {
-    return ['name' => $u['name'], 'points' => (int)$u['points'], 'unlocked' => array_values(json_decode($u['unlocked'], true) ?: [])];
+    return [
+        'name'     => $u['name'],
+        'points'   => (int)$u['points'],
+        'unlocked' => array_values(json_decode($u['unlocked'], true) ?: []),
+        'levels'   => array_values(json_decode($u['levels'] ?? '[]', true) ?: []),
+    ];
 }
 
 /** Prüft Name+Passwort mit Fehlversuch-Sperre (5 Fehler = 5 Minuten) und gibt den Spieler zurück. */

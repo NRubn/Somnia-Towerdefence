@@ -4,7 +4,7 @@ Format: MP3 (.mp3), ca. 128-192 kbit/s, Stereo. MP3 läuft auf allen Geräten (A
 iOS, Desktop) und ist klein genug für den Offline-Betrieb. Andere Endungen werden ignoriert.
 Empfohlen: je Titel unter ca. 5 MB. Dateinamen werden als Titel angezeigt (Unterstriche = Leerzeichen).
 
-Ist der Ordner leer, läuft das Spiel ohne Musik. Ist mindestens eine Datei vorhanden, wird
+Ist der Ordner leer, läuft das Spiel ohne Musik. Bei genau einem Titel wird er nahtlos wiederholt. Ist mindestens eine Datei vorhanden, wird
 zufällig ein Titel gewählt und danach der nächste zufällig (nicht zweimal derselbe in Folge).
 
 Wichtig: Nur Musik verwenden, für die du die Rechte hast (selbst gemacht, lizenzfrei oder

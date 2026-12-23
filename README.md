@@ -10,6 +10,26 @@ Tower-Defense als Web-App und Android-App (TWA), offline spielbar.
 - `data/`       SQLite-Datenbank `somnia.sqlite` (wird automatisch angelegt), nicht öffentlich, nicht in Git
 - `public/game-config.json`  Level, Wellen, Türme-Freischaltung (gemeinsame Quelle für Client und Server)
 
+## Level, Lanes und Freischaltung
+
+Alle Werte stehen in `public/game-config.json` (gilt für Spiel und Server):
+
+| Level | Name | Wellen | Lanes | Freischalten |
+|---|---|---|---|---|
+| 1 | Traumpfad | 20 | 1 | frei |
+| 2 | Schlangenpfad | 25 | 1 | 10.000 Punkte |
+| 3 | Zickzack | 30 | 1 | 20.000 Punkte |
+| 4 | Zwillingspfade | 25 | 2 | 30.000 Punkte |
+| 5 | Kreuzweg | 30 | 2 (kreuzen sich) | 40.000 Punkte |
+| 6 | Gegenstrom | 30 | 2 (von links und rechts) | 50.000 Punkte |
+| 7 | Labyrinth | 30 | 2 | 60.000 Punkte |
+| 8 | Zufallslevel | 30 | 1 oder 2 (zufällig) | 70.000 Punkte |
+
+- **Lanes:** Bei mehreren Lanes laufen die Gegner auf allen Wegen gleichzeitig. Pro Takt erscheint auf jeder Lane ein Gegner, und die Welle hat entsprechend mehr Gegner (`countMul`). Türme dürfen nicht auf einem Pfad stehen und können mehrere Lanes zugleich abdecken.
+- **Punkte:** Es gibt keinen Level-Bonus mehr. Punkte einer Runde = Score ÷ 10, bei einem Sieg zusätzlich 500. Die Freischaltung eines Level kostet `unlockCost` (Level 1 hat 0 und ist immer frei). Türme kosten weiterhin 1000 Punkte (`unlockCost` auf oberster Ebene).
+- **Pfade:** Jede Lane ist eine Liste von Eckpunkten in Zellkoordinaten (Zellmitte = x+0.5, Start und Ziel außerhalb des Spielfelds bei -0.5 bzw. 16.5 / 11.5). `paths: null` erzeugt zufällige Lanes.
+- Spielstände älterer Versionen behalten ihre Punkte, die bisher freien Level 2, 3 und das Zufallslevel müssen jetzt freigeschaltet werden.
+
 ## Wie Online/Offline funktioniert
 
 - Der Client läuft komplett ohne Server (Service Worker + localStorage). Ohne Konto spielst du als **Gast**, alles bleibt auf dem Gerät.

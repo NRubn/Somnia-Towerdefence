@@ -12,7 +12,7 @@ export function load(owner, name) {
     const p = JSON.parse(get("somnia:p:" + owner));
     if (p && p.owner === owner) return p;
   } catch (e) {}
-  return { owner, name: name || "Gast", base: { points: 0, unlocked: [] }, outbox: [], boards: {} };
+  return { owner, name: name || "Gast", base: { points: 0, unlocked: [], levels: [] }, outbox: [], boards: {} };
 }
 export const save = p => set("somnia:p:" + p.owner, JSON.stringify(p));
 export const remove = owner => del("somnia:p:" + owner);

@@ -131,6 +131,7 @@ export async function nextTrack() {
       ensureEl();
       if (blobUrl) URL.revokeObjectURL(blobUrl);
       blobUrl = url; last = pick; el.src = url;
+      el.loop = tracks.length === 1;   // nur ein Titel: nahtlos wiederholen (ohne Pause und ohne erneutes Laden)
       applyMusic(); emit();
       return;
     } catch (e) { /* nächsten Titel versuchen (z. B. offline und nicht im Cache) */ }

@@ -45,6 +45,11 @@ input:not([type=checkbox]){height:40px;padding:0 12px;border-radius:10px;border:
 .card{display:flex;flex-direction:column;gap:8px;color:inherit;text-align:left}
 .card p{margin:0;color:var(--mute);font-size:.9rem;flex:1}
 .lvl{cursor:pointer;font:inherit}
+.lvl.locked{cursor:default;border-style:dashed;background:#0d0d24}
+.lvl.locked h3{color:var(--mute)}
+.card .btn{height:auto;min-height:44px;padding:6px 12px;line-height:1.2;white-space:normal;text-align:center}
+.card .btn .cost{display:block;font-size:.78rem;opacity:.85}
+.lockbadge{font-size:.68rem;font-weight:400;padding:1px 7px;border:1px solid var(--line);border-radius:99px;color:var(--mute);vertical-align:middle}
 .lvl:hover{border-color:var(--acc2)}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .tab{padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:transparent}

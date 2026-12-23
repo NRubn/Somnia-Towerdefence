@@ -4,25 +4,29 @@ export function waveEff(lv, wave, secs) {
 }
 export function runResult(lv, wave, score, won, secs) {
   const w = waveEff(lv, wave, secs);
-  const cap = Math.floor(1000 * Math.pow(w, 2.2) * lv.hpMul);
+  const cap = Math.floor(1000 * Math.pow(w, 2.2) * lv.hpMul * (lv.countMul || 1));
   const s = Math.max(0, Math.min(cap, score));
   const win = !!won && w >= lv.waves;
-  return { score: s, wave: w, earned: Math.floor(s / 10 * lv.ptsMul) + (win ? 500 : 0), won: win };
+  return { score: s, wave: w, earned: Math.floor(s / 10) + (win ? 500 : 0), won: win };
 }
 /** Stand = Basis (Server) + noch nicht gesendete Ereignisse. */
 export function derive(base, outbox, cfg) {
   let points = base.points;
   const unlocked = new Set([...cfg.free, ...base.unlocked]);
+  const levels = new Set([...Object.values(cfg.levels).filter(l => !l.unlockCost).map(l => l.id), ...(base.levels || [])]);
   for (const e of outbox) {
     if (e.type === "run") {
       const lv = cfg.levels[e.level];
-      if (lv) points += runResult(lv, e.wave, e.score, e.won, e.secs).earned;
+      if (lv && levels.has(lv.id)) points += runResult(lv, e.wave, e.score, e.won, e.secs).earned;
     } else if (e.type === "unlock" && cfg.lockedTowers[e.tower] && !unlocked.has(e.tower) && points >= cfg.unlockCost) {
       points -= cfg.unlockCost;
       unlocked.add(e.tower);
+    } else if (e.type === "unlockLevel") {
+      const lv = cfg.levels[e.level];
+      if (lv && !levels.has(lv.id) && points >= lv.unlockCost) { points -= lv.unlockCost; levels.add(lv.id) }
     }
   }
-  return { points, unlocked: [...unlocked] };
+  return { points, unlocked: [...unlocked], levels: [...levels] };
 }
 export function uid() {
   if (globalThis.crypto && crypto.randomUUID) return crypto.randomUUID();

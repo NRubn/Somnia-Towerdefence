@@ -6,6 +6,7 @@ import * as audio from "./audio.js";
 import { sfx } from "./audio.js";
 
 const $ = s => document.querySelector(s);
+const fmt = n => Number(n).toLocaleString("de-DE");
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 let cfg, prof, stop = null, syncing = false, boardTok = 0, flashT = 0, authMode = "login";
@@ -33,7 +34,7 @@ const isGuest = () => prof.owner === "guest";
 function render() {
   const d = state();
   $("#m-name").textContent = isGuest() ? "Gast" : prof.name;
-  $("#m-points").textContent = d.points;
+  $("#m-points").textContent = fmt(d.points);
   $("#m-net").textContent = !online ? "offline" : sess.ok ? "online" : "online · nicht angemeldet";
   $("#m-auth").textContent = sess.ok ? "Abmelden" : "Anmelden";
   $("#m-pending").textContent = prof.outbox.length && !isGuest() ? "· " + prof.outbox.length + " Änderung(en) warten auf Abgleich" : "";
@@ -42,12 +43,16 @@ function render() {
     const has = d.unlocked.includes(id);
     return "<div class='box card'><h3>" + esc(t.name) + "</h3><p>" + esc(t.desc) + "</p>"
       + (has ? "<span class='ok'>Freigeschaltet</span>"
-        : "<button class='btn acc' data-unlock='" + esc(id) + "'" + (d.points < cfg.unlockCost ? " disabled" : "") + ">Freischalten (" + cfg.unlockCost + " Punkte)</button>") + "</div>";
+        : "<button class='btn acc' data-unlock='" + esc(id) + "'" + (d.points < cfg.unlockCost ? " disabled" : "") + ">Freischalten<span class='cost'>" + fmt(cfg.unlockCost) + " Punkte</span></button>") + "</div>";
   }).join("");
 
-  $("#m-levels").innerHTML = Object.values(cfg.levels).map(l =>
-    "<button type='button' class='box card lvl' data-level='" + esc(l.id) + "'><h3>" + esc(l.name) + "</h3><p>" + esc(l.desc)
-    + "</p><span class='hint'>" + l.waves + " Wellen · Punkte ×" + l.ptsMul + "</span></button>").join("");
+  $("#m-levels").innerHTML = Object.values(cfg.levels).map(l => {
+    const lanes = l.paths ? l.paths.length : "1–2", info = l.waves + " Wellen · " + lanes + (lanes === 1 ? " Lane" : " Lanes");
+    if (d.levels.includes(l.id))
+      return "<button type='button' class='box card lvl' data-level='" + esc(l.id) + "'><h3>" + esc(l.name) + "</h3><p>" + esc(l.desc) + "</p><span class='hint'>" + info + "</span></button>";
+    return "<div class='box card lvl locked'><h3>" + esc(l.name) + " <span class='lockbadge'>gesperrt</span></h3><p>" + esc(l.desc) + "</p><span class='hint'>" + info + "</span>"
+      + "<button type='button' class='btn acc' data-unlock-level='" + esc(l.id) + "'" + (d.points < l.unlockCost ? " disabled" : "") + ">Freischalten<span class='cost'>" + fmt(l.unlockCost) + " Punkte</span></button></div>";
+  }).join("");
 
   $("#b-levels").innerHTML = Object.values(cfg.levels).map(l =>
     "<button type='button' class='tab" + (l.id === ui.boardLevel ? " on" : "") + "' data-bl='" + esc(l.id) + "'>" + esc(l.name) + "</button>").join("");
@@ -90,9 +95,21 @@ function unlock(id) {
   render(); trySync();
 }
 
+function unlockLevel(id) {
+  const lv = cfg.levels[id], d = state();
+  if (!lv || d.levels.includes(id)) return;
+  if (d.points < lv.unlockCost) return flash("Nicht genug Punkte (" + fmt(lv.unlockCost) + " nötig).");
+  prof.outbox.push({ id: uid(), type: "unlockLevel", level: id });
+  store.save(prof);
+  sfx("unlock");
+  flash(lv.name + " freigeschaltet!");
+  render(); trySync();
+}
+
 /* ---------- Spiel ---------- */
 async function play(levelId) {
   const lv = cfg.levels[levelId];
+  if (!lv || !state().levels.includes(levelId)) return flash("Dieses Level ist noch gesperrt.");
   let token = null;
   if (online && sess.ok) {
     try { const r = await api.runStart(levelId); token = r.token || null } catch (e) { online = false }
@@ -135,7 +152,7 @@ async function trySync() {
     else if (r.status === 200) {
       const done = new Set(r.done.map(x => x.id));
       prof.outbox = prof.outbox.filter(e => !done.has(e.id));
-      prof.base = { points: r.points, unlocked: r.unlocked };
+      prof.base = { points: r.points, unlocked: r.unlocked, levels: r.levels || [] };
       store.save(prof);
       more = prof.outbox.length > 0 && done.size > 0;
     }
@@ -152,7 +169,7 @@ async function refreshSession() {
       const owner = "u:" + r.user.name.toLowerCase();
       if (prof.owner !== owner) { prof = store.load(owner, r.user.name); store.setLast(owner) }
       prof.name = r.user.name;
-      prof.base = { points: r.user.points, unlocked: r.user.unlocked };
+      prof.base = { points: r.user.points, unlocked: r.user.unlocked, levels: r.user.levels || [] };
       store.save(prof); sess.ok = true;
     } else sess.ok = false;
   } catch (e) { online = false; sess.ok = false }
@@ -187,11 +204,11 @@ async function submitAuth(e) {
     const owner = "u:" + r.user.name.toLowerCase();
     prof = store.load(owner, r.user.name);
     prof.name = r.user.name;
-    prof.base = { points: r.user.points, unlocked: r.user.unlocked };
+    prof.base = { points: r.user.points, unlocked: r.user.unlocked, levels: r.user.levels || [] };
     if (!$("#a-mergel").hidden && $("#a-merge").checked) {
       prof.outbox.push(...guest.outbox);
       store.mergeBoards(prof, guest.boards);
-      store.save({ owner: "guest", name: "Gast", base: { points: 0, unlocked: [] }, outbox: [], boards: {} });
+      store.save({ owner: "guest", name: "Gast", base: { points: 0, unlocked: [], levels: [] }, outbox: [], boards: {} });
     }
     store.save(prof); store.setLast(owner);
     sess.ok = true; online = true;
@@ -237,9 +254,10 @@ function bind() {
   bindAudio();
   document.addEventListener("click", e => {
     if ((!$("#v-menu").hidden || !$("#v-auth").hidden) && e.target.closest("button,.tab")) sfx("click");
-    const t = e.target.closest("[data-unlock],[data-level],[data-bl],[data-bs]");
+    const t = e.target.closest("[data-unlock],[data-unlock-level],[data-level],[data-bl],[data-bs]");
     if (!t || t.disabled) return;
-    if (t.dataset.unlock) unlock(t.dataset.unlock);
+    if (t.dataset.unlockLevel) unlockLevel(t.dataset.unlockLevel);
+    else if (t.dataset.unlock) unlock(t.dataset.unlock);
     else if (t.dataset.level) play(t.dataset.level);
     else if (t.dataset.bl) { ui.boardLevel = t.dataset.bl; render() }
     else if (t.dataset.bs) { ui.boardScope = t.dataset.bs; render() }

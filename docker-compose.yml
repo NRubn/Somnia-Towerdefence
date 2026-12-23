@@ -12,4 +12,5 @@ services:
     volumes:
       - ./data:/var/www/html/data
       - ./legal:/var/www/html/legal:ro
+      - ./public/resource/music:/var/www/html/public/resource/music:ro   # Musik hinzufügen ohne Neubau
     restart: unless-stopped

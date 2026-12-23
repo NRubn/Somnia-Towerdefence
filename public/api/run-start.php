@@ -4,6 +4,7 @@ $u = require_user();
 guard_post();
 $lid = (string)(body()['level'] ?? '');
 if (!isset(cfg()['levels'][$lid])) fail('Unbekanntes Level');
+if (!level_open(cfg(), $lid, json_decode($u['levels'] ?? '[]', true) ?: [])) fail('Level noch nicht freigeschaltet', 403);
 $pdo = db();
 $pdo->prepare('DELETE FROM runs WHERE started < ?')->execute([time() - 172800]);
 $pdo->prepare('DELETE FROM runs WHERE user_id=? AND token NOT IN
