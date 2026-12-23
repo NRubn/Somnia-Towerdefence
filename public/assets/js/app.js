@@ -1,6 +1,6 @@
 import * as store from "./store.js";
 import * as api from "./api.js";
-import { derive, runResult, uid } from "./shared.js";
+import { derive, runResult, uid, towerCost } from "./shared.js";
 import { startGame } from "./engine.js";
 import * as audio from "./audio.js";
 import { sfx } from "./audio.js";
@@ -43,7 +43,7 @@ function render() {
     const has = d.unlocked.includes(id);
     return "<div class='box card'><h3>" + esc(t.name) + "</h3><p>" + esc(t.desc) + "</p>"
       + (has ? "<span class='ok'>Freigeschaltet</span>"
-        : "<button class='btn acc' data-unlock='" + esc(id) + "'" + (d.points < cfg.unlockCost ? " disabled" : "") + ">Freischalten<span class='cost'>" + fmt(cfg.unlockCost) + " Punkte</span></button>") + "</div>";
+        : "<button class='btn acc' data-unlock='" + esc(id) + "'" + (d.points < towerCost(cfg, id) ? " disabled" : "") + ">Freischalten<span class='cost'>" + fmt(towerCost(cfg, id)) + " Punkte</span></button>") + "</div>";
   }).join("");
 
   $("#m-levels").innerHTML = Object.values(cfg.levels).map(l => {
@@ -87,7 +87,7 @@ async function renderBoard() {
 function unlock(id) {
   const d = state();
   if (d.unlocked.includes(id)) return;
-  if (d.points < cfg.unlockCost) return flash("Nicht genug Punkte.");
+  if (d.points < towerCost(cfg, id)) return flash("Nicht genug Punkte (" + fmt(towerCost(cfg, id)) + " nötig).");
   prof.outbox.push({ id: uid(), type: "unlock", tower: id });
   store.save(prof);
   sfx("unlock");

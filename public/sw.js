@@ -1,5 +1,5 @@
 // Service Worker: Spieldateien vorab laden, danach "Netz zuerst, sonst Cache".
-const VER = "somnia-v8";
+const VER = "somnia-v10";
 const MUSIC = "somnia-music";   // Musik wird beim ersten Abspielen gemerkt (höchstens 12 Titel)
 const CORE = [
   "./", "index.html", "game-config.json", "manifest.webmanifest", "assets/style.css",

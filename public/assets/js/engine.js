@@ -6,7 +6,11 @@ const TW = {
   traum: { n: "Traumfänger", c: 50, d: 12, r: 2, f: 700, col: "#4da6ff", pc: "#87c4ff", t: "Schnell und zuverlässig" },
   seele: { n: "Seelenlicht", c: 80, d: 18, r: 1.7, f: 1000, col: "#40e0d0", pc: "#7ef0e6", slow: .4, t: "Verlangsamt Gegner für 1,5 s" },
   nacht: { n: "Nachtschatten", c: 120, d: 45, r: 2.7, f: 1400, col: "#a855f7", pc: "#d8b4fe", t: "Scharfschütze, hoher Schaden" },
-  stern: { n: "Sternenregen", c: 150, d: 25, r: 1.8, f: 1200, col: "#fb923c", pc: "#fed7aa", aoe: 1, t: "Flächenschaden um das Ziel" }
+  stern: { n: "Sternenregen", c: 150, d: 25, r: 1.8, f: 1200, col: "#fb923c", pc: "#fed7aa", aoe: 1, t: "Flächenschaden um das Ziel" },
+  // Windrose: feuert gleichzeitig in 8 Richtungen (ab Stufe 2: 16), Geschosse fliegen nur r Felder weit
+  wind: { n: "Windrose", c: 110, d: 11, r: 1.5, f: 900, col: "#34d399", pc: "#a7f3d0", kind: "radial", t: "8 Richtungen, ab Stufe 2: 16" },
+  // Lichtspeer: Durchschlag nur waagerecht/senkrecht bis zum Spielfeldrand, jeder Gegner in der Linie wird einmal getroffen
+  speer: { n: "Lichtspeer", c: 140, d: 20, r: 0, w: .38, f: 1500, col: "#f472b6", pc: "#fbcfe8", kind: "beam", t: "Durchschlag auf Geraden" }
 };
 const KEYS = Object.keys(TW);
 const EN = {
@@ -101,7 +105,7 @@ export function startGame(C, hooks) {
 
   /* ---------- Zustand ---------- */
   let G, sel = null, pick = null, hover = null, armed = null, hinted = false, paused = false, speed = 1, dirty = true, toastT = 0, ended = false, dead = false;
-  G = { gold: 130, lives: 20, wave: 1, score: 0, real: 0, running: false, state: "idle", time: 0, queue: [], spawnT: 0, autoT: 0, boss: false, id: 1, enemies: [], towers: [], proj: [], parts: [] };
+  G = { gold: 130, lives: 20, wave: 1, score: 0, real: 0, running: false, state: "idle", time: 0, queue: [], spawnT: 0, autoT: 0, boss: false, id: 1, enemies: [], towers: [], proj: [], shots: [], parts: [] };
 
   const stage = $("#stage");
   stage.innerHTML = '<canvas id="cv"></canvas><div id="toast"></div><div id="ov"><div id="ovc"></div></div>';
@@ -120,6 +124,8 @@ export function startGame(C, hooks) {
     const d = TW[t.type], k = t.lvl - 1;
     t.dmg = d.d * Math.pow(1.35, k); t.range = d.r * Math.pow(1.15, k); t.rate = d.f * Math.pow(.85, k);
     t.aoe = d.aoe ? d.aoe * (1 + .15 * k) : 0; t.slow = d.slow ? Math.min(.7, d.slow + .08 * k) : 0;
+    t.dirs = d.kind === "radial" ? (t.lvl >= 2 ? 16 : 8) : 0;
+    t.w = d.w ? d.w * Math.pow(1.1, k) : 0;
   }
   function place(x, y) {
     if (x < 0 || y < 0 || x >= GW || y >= GH) return;
@@ -153,6 +159,16 @@ export function startGame(C, hooks) {
   function kill(e) {
     e.dead = true; G.gold += e.g; G.score += (e.boss ? 100 : 20) + Math.floor(e.max); burst(e.x, e.y, e.col, 14, 5); sfx(e.boss ? "killboss" : "kill"); dirty = true;
   }
+  function dmgEnemy(e, dmg, col) {
+    e.hp -= dmg; burst(e.x, e.y, col, 6, 4);
+    if (e.hp <= 0 && !e.dead) kill(e); else sfx("hit");
+  }
+  // Abstand eines Punktes zur Strecke (x1,y1)-(x2,y2) und Lage t (0..1) des nächsten Punktes
+  function segHit(x1, y1, x2, y2, cx, cy) {
+    const dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy;
+    let t = l2 ? ((cx - x1) * dx + (cy - y1) * dy) / l2 : 0; t = Math.max(0, Math.min(1, t));
+    return { t, d: Math.hypot(x1 + dx * t - cx, y1 + dy * t - cy) };
+  }
   function hit(p) {
     const list = p.aoe ? G.enemies.filter(e => !e.dead && Math.hypot(e.x - p.tg.x, e.y - p.tg.y) <= p.aoe) : [p.tg];
     for (const e of list) {
@@ -176,6 +192,38 @@ export function startGame(C, hooks) {
     for (const t of G.towers) {
       t.cd -= ms; if (t.cd > 0) continue;
       const cx = t.x + .5, cy = t.y + .5; let best = null;
+      const kind = TW[t.type].kind;
+      if (kind === "radial") {
+        // Salve in alle Richtungen, sobald ein Gegner in Reichweite ist
+        let near = false;
+        for (const e of G.enemies) if (!e.dead && !e.inv && Math.hypot(e.x - cx, e.y - cy) <= t.range + e.sz) { near = true; break }
+        if (near) {
+          sfx("shoot_wind");
+          for (let i = 0; i < t.dirs; i++) { const an = i * 2 * Math.PI / t.dirs; G.shots.push({ x: cx, y: cy, vx: Math.cos(an) * 6, vy: Math.sin(an) * 6, dmg: t.dmg, col: TW[t.type].pc, rad: .07, left: t.range, pierce: false }) }
+          t.cd = t.rate;
+        }
+        continue;
+      }
+      if (kind === "beam") {
+        // Richtung (links/rechts/oben/unten) mit den meisten Gegnern in der Linie
+        let dir = null, bestScore = 0;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          let cnt = 0, prog = 0;
+          for (const e of G.enemies) {
+            if (e.dead || e.inv) continue;
+            const rx = e.x - cx, ry = e.y - cy, along = rx * dx + ry * dy, perp = Math.abs(rx * dy - ry * dx);
+            if (along > .2 && perp <= t.w + e.sz) { cnt++; prog += e.d / e.tot }
+          }
+          const sc = cnt * 10 + (cnt ? prog / cnt : 0);
+          if (cnt > 0 && sc > bestScore) { bestScore = sc; dir = [dx, dy] }
+        }
+        if (dir) {
+          sfx("shoot_speer");
+          G.shots.push({ x: cx, y: cy, vx: dir[0] * 16, vy: dir[1] * 16, dmg: t.dmg, col: TW[t.type].pc, rad: t.w, pierce: true, hit: new Set() });
+          t.cd = t.rate;
+        }
+        continue;
+      }
       for (const e of G.enemies) {
         if (e.dead || e.inv || Math.hypot(e.x - cx, e.y - cy) > t.range) continue;
         if (!best || e.d / e.tot > best.d / best.tot) best = e;
@@ -188,6 +236,24 @@ export function startGame(C, hooks) {
       const dx = p.tg.x - p.x, dy = p.tg.y - p.y, dist = Math.hypot(dx, dy), step = 7 * s;
       if (dist <= Math.max(.15, step)) { hit(p); G.proj.splice(i, 1) }
       else { p.x += dx / dist * step; p.y += dy / dist * step }
+    }
+    for (let i = G.shots.length - 1; i >= 0; i--) {
+      const b = G.shots[i], nx = b.x + b.vx * s, ny = b.y + b.vy * s;
+      let gone = false;
+      const cand = [];
+      for (const e of G.enemies) {
+        if (e.dead || e.inv || (b.hit && b.hit.has(e.id))) continue;
+        const h = segHit(b.x, b.y, nx, ny, e.x, e.y);
+        if (h.d <= b.rad + e.sz) cand.push([h.t, e]);
+      }
+      cand.sort((p, q) => p[0] - q[0]);
+      for (const [, e] of cand) { dmgEnemy(e, b.dmg, b.col); if (b.pierce) b.hit.add(e.id); else { gone = true; break } }
+      b.x = nx; b.y = ny;
+      if (!gone) {
+        if (b.left !== undefined) { b.left -= Math.hypot(b.vx, b.vy) * s; if (b.left <= 0) gone = true }
+        if (b.x < -2 || b.x > GW + 2 || b.y < -2 || b.y > GH + 2) gone = true;
+      }
+      if (gone) G.shots.splice(i, 1);
     }
     for (let i = G.parts.length - 1; i >= 0; i--) {
       const p = G.parts[i]; p.x += p.vx * s; p.y += p.vy * s; p.l -= ms; if (p.l <= 0) G.parts.splice(i, 1);
@@ -259,6 +325,27 @@ export function startGame(C, hooks) {
     ctx.save(); ctx.setLineDash([.12, .16]); ctx.strokeStyle = col; ctx.globalAlpha = a; ctx.lineWidth = .03;
     ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); ctx.globalAlpha = a * .12; ctx.fillStyle = col; ctx.fill(); ctx.restore();
   }
+  // Kennzeichen je Turmtyp: Windrose = Zacken (8 bzw. 16), Lichtspeer = vier Pfeile
+  function decor(x, y, type, lvl) {
+    const k = TW[type].kind;
+    ctx.save(); ctx.strokeStyle = "#fff"; ctx.fillStyle = "#fff"; ctx.globalAlpha = .8;
+    if (k === "radial") {
+      const n = lvl >= 2 ? 16 : 8; ctx.lineWidth = .03;
+      for (let i = 0; i < n; i++) { const a = i * 2 * Math.PI / n; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * .34, y + Math.sin(a) * .34); ctx.lineTo(x + Math.cos(a) * .45, y + Math.sin(a) * .45); ctx.stroke() }
+    } else if (k === "beam") {
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.beginPath(); ctx.moveTo(x + dx * .47, y + dy * .47); ctx.lineTo(x + dx * .33 - dy * .08, y + dy * .33 + dx * .08); ctx.lineTo(x + dx * .33 + dy * .08, y + dy * .33 - dx * .08); ctx.closePath(); ctx.fill() }
+    }
+    ctx.restore();
+  }
+  // Reichweite: Kreis, beim Lichtspeer die vier Linien bis zum Rand
+  function rangeFor(x, y, type, range, w, a) {
+    const d = TW[type];
+    if (d.kind === "beam") {
+      ctx.save(); ctx.fillStyle = d.col; ctx.globalAlpha = a * .18; ctx.fillRect(0, y - w, GW, w * 2); ctx.fillRect(x - w, 0, w * 2, GH);
+      ctx.globalAlpha = a; ctx.setLineDash([.12, .16]); ctx.strokeStyle = d.col; ctx.lineWidth = .03;
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(GW, y); ctx.moveTo(x, 0); ctx.lineTo(x, GH); ctx.stroke(); ctx.restore();
+    } else rangeRing(x, y, range, d.col, a);
+  }
   function towerShape(x, y, col, a) {
     ctx.save(); ctx.globalAlpha = a; ctx.shadowColor = col; ctx.shadowBlur = 12; circle(x, y, .32, col); ctx.restore();
     ctx.save(); ctx.globalAlpha = a; circle(x, y, .22, "#0f172a"); circle(x, y, .14, col); ctx.restore();
@@ -269,14 +356,14 @@ export function startGame(C, hooks) {
     ctx.drawImage(bg, 0, 0, W, H);
     ctx.translate(ox, oy); ctx.scale(cell, cell);
     const st = G.towers.find(t => t.id === sel);
-    if (st) rangeRing(st.x + .5, st.y + .5, st.range, TW[st.type].col, .5);
+    if (st) rangeFor(st.x + .5, st.y + .5, st.type, st.range, st.w, .5);
     if (hover && pick && hover.x >= 0 && hover.y >= 0 && hover.x < GW && hover.y < GH) {
       const ok = !PATH.has(hover.x + "," + hover.y) && !G.towers.some(t => t.x === hover.x && t.y === hover.y);
       ctx.fillStyle = ok ? "#22c55e2e" : "#ef44443a"; ctx.fillRect(hover.x + .02, hover.y + .02, .96, .96);
-      if (ok) { rangeRing(hover.x + .5, hover.y + .5, TW[pick].r, TW[pick].col, .45); towerShape(hover.x + .5, hover.y + .5, TW[pick].col, .65) }
+      if (ok) { rangeFor(hover.x + .5, hover.y + .5, pick, TW[pick].r, TW[pick].w || 0, .45); towerShape(hover.x + .5, hover.y + .5, TW[pick].col, .65); decor(hover.x + .5, hover.y + .5, pick, 1) }
     }
     for (const t of G.towers) {
-      const x = t.x + .5, y = t.y + .5; towerShape(x, y, TW[t.type].col, 1);
+      const x = t.x + .5, y = t.y + .5; towerShape(x, y, TW[t.type].col, 1); decor(x, y, t.type, t.lvl);
       ctx.fillStyle = "#fff"; for (let i = 0; i < t.lvl; i++) { ctx.beginPath(); ctx.arc(x - (t.lvl - 1) * .07 + i * .14, y + .4, .04, 0, 7); ctx.fill() }
       if (t.id === sel) { ctx.strokeStyle = "#fff"; ctx.lineWidth = .04; ctx.beginPath(); ctx.arc(x, y, .44, 0, 7); ctx.stroke() }
     }
@@ -291,6 +378,13 @@ export function startGame(C, hooks) {
       ctx.fillStyle = f > .5 ? "#22c55e" : f > .25 ? "#eab308" : "#ef4444"; ctx.fillRect(e.x - bw / 2, e.y - e.sz - .17, bw * f, .07);
     }
     for (const p of G.proj) { circle(p.x, p.y, .14, p.col + "55"); circle(p.x, p.y, .07, p.col) }
+    for (const b of G.shots) {
+      if (b.pierce) {
+        const sp = Math.hypot(b.vx, b.vy), ux = b.vx / sp, uy = b.vy / sp;
+        ctx.save(); ctx.strokeStyle = b.col; ctx.shadowColor = b.col; ctx.shadowBlur = 10; ctx.lineWidth = .12; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(b.x - ux * 1.1, b.y - uy * 1.1); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.restore();
+      } else { circle(b.x, b.y, .11, b.col + "66"); circle(b.x, b.y, .055, b.col) }
+    }
     for (const p of G.parts) { ctx.globalAlpha = Math.max(0, p.l / p.m); circle(p.x, p.y, p.s, p.c) }
     ctx.globalAlpha = 1;
   }
@@ -312,9 +406,11 @@ export function startGame(C, hooks) {
     if (!t) { p.innerHTML = "<h2>Kein Turm gewählt</h2><div class='keys'>Wähle oben einen Turm und tippe auf ein freies Feld. Tippe auf einen gebauten Turm für Upgrade und Verkauf.</div>"; return }
     const d = TW[t.type], max = t.lvl >= 4, cost = UP[t.lvl - 1];
     p.innerHTML = "<h2>" + d.n + " · Stufe " + t.lvl + "</h2>"
-      + "<div class='grid3'><div>Schaden<b>" + t.dmg.toFixed(1) + "</b></div><div>Reichweite<b>" + t.range.toFixed(1) + "</b></div><div>Feuerrate<b>" + Math.round(t.rate) + " ms</b></div></div>"
+      + "<div class='grid3'><div>Schaden<b>" + t.dmg.toFixed(1) + "</b></div><div>Reichweite<b>" + (d.kind === "beam" ? "Linie" : t.range.toFixed(1)) + "</b></div><div>Feuerrate<b>" + Math.round(t.rate) + " ms</b></div></div>"
       + (t.aoe ? "<div class='keys'>Explosionsradius " + t.aoe.toFixed(1) + " Felder</div>" : "")
       + (t.slow ? "<div class='keys'>Verlangsamt um " + Math.round(t.slow * 100) + " %</div>" : "")
+      + (t.dirs ? "<div class='keys'>Schießt in " + t.dirs + " Richtungen" + (t.lvl < 2 ? " (ab Stufe 2: 16)" : "") + "</div>" : "")
+      + (d.kind === "beam" ? "<div class='keys'>Durchschlag: trifft jeden Gegner in der Linie einmal</div>" : "")
       + "<div class='col'><button class='btn acc' id='up'" + (max || G.gold < cost ? " disabled" : "") + ">" + (max ? "Maximale Stufe" : "Upgrade (" + cost + " G)") + "</button>"
       + "<button class='btn' id='sell'>Verkaufen (" + Math.floor(t.spent * .7) + " G)</button></div>";
     $("#up").onclick = upgrade; $("#sell").onclick = sell;
@@ -364,7 +460,7 @@ export function startGame(C, hooks) {
   on(window, "keydown", e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
-    if (k >= "1" && k <= "4") { const t = KEYS[+k - 1]; if (!OPEN.has(t)) return; pick = pick === t ? null : t; sel = null }
+    if (k >= "1" && k <= String(KEYS.length)) { const t = KEYS[+k - 1]; if (!OPEN.has(t)) return; pick = pick === t ? null : t; sel = null }
     else if (k === "escape") { pick = null; sel = null; armed = null }
     else if (k === " ") { e.preventDefault(); paused = !paused }
     else if (k === "n") startWave();
@@ -395,6 +491,18 @@ export function startGame(C, hooks) {
   }
   resize();
   requestAnimationFrame(frame);
+
+  // Nur für automatische Tests: wird nur aktiv, wenn der Aufrufer ein debug-Objekt übergibt
+  if (C.debug) C.debug.api = {
+    G: () => G,
+    step(s) { for (let i = 0; i < Math.round(s / .016); i++) update(.016) },
+    addTower(type, x, y, lvl = 1) { const t = { id: G.id++, x, y, type, lvl, cd: 0, spent: 0 }; stat(t); G.towers.push(t); return t },
+    addEnemy(lane, d = 0, hp = 100) {
+      const L = LANES[lane], p = posAt(L, d);
+      const e = { id: G.id++, k: "laeufer", lane, tot: L.tot, d, x: p[0], y: p[1], hp, max: hp, sp: 0, g: 1, col: "#94a3b8", sz: .21, boss: false, slowUntil: 0, slowF: 1, inv: false, dead: false };
+      G.enemies.push(e); return e;
+    }
+  };
 
   return function destroy() {
     dead = true; clearTimeout(toastT); ro.disconnect();

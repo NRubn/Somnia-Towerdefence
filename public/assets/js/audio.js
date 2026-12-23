@@ -57,6 +57,8 @@ export const SOUNDS = {
   shoot_seele: (a, o, t) => tone(a, o, t, { type: "sine", f0: 500, f1: 900, dur: .09, peak: .08 }),
   shoot_nacht: (a, o, t) => { tone(a, o, t, { type: "sawtooth", f0: 320, f1: 70, dur: .16, peak: .1 }); noise(a, o, t, { dur: .06, peak: .08, f0: 1500 }) },
   shoot_stern: (a, o, t) => { noise(a, o, t, { dur: .18, peak: .1, f0: 400, f1: 1400, q: .8 }); tone(a, o, t, { f0: 200, f1: 80, dur: .18, peak: .1 }) },
+  shoot_wind: (a, o, t) => { noise(a, o, t, { dur: .09, peak: .08, type: "highpass", f0: 2500, f1: 5000 }); tone(a, o, t, { type: "triangle", f0: 700, f1: 1000, dur: .08, peak: .06 }) },
+  shoot_speer: (a, o, t) => { tone(a, o, t, { type: "sawtooth", f0: 1800, f1: 220, dur: .2, peak: .09 }); noise(a, o, t, { dur: .12, peak: .05, f0: 3000, f1: 800 }) },
   hit: (a, o, t) => noise(a, o, t, { dur: .035, peak: .06, type: "highpass", f0: 3000 }),
   kill: (a, o, t) => { tone(a, o, t, { type: "triangle", f0: 520, f1: 150, dur: .12, peak: .14 }); noise(a, o, t, { dur: .08, peak: .07, f0: 2500 }) },
   killboss: (a, o, t) => { tone(a, o, t, { type: "sawtooth", f0: 300, f1: 40, dur: .6, peak: .22 }); noise(a, o, t, { dur: .5, peak: .2, type: "lowpass", f0: 1500, f1: 100 }) },
@@ -65,7 +67,7 @@ export const SOUNDS = {
   win: (a, o, t) => notes(a, o, t, [523, 659, 784, 1047, 784, 1047, 1319], .11, { type: "square", peak: .1 })
 };
 // Wiederholrate begrenzen, damit viele Türme nicht zu Lärm führen
-const MIN_GAP = { shoot_traum: 70, shoot_seele: 70, shoot_nacht: 90, shoot_stern: 90, hit: 60, kill: 45, click: 30 };
+const MIN_GAP = { shoot_traum: 70, shoot_seele: 70, shoot_nacht: 90, shoot_stern: 90, shoot_wind: 90, shoot_speer: 100, hit: 60, kill: 45, click: 30 };
 const LOW = /^(shoot_|hit|kill$)/;
 const lastAt = {}; let voices = [];
 

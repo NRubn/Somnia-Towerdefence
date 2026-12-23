@@ -28,8 +28,9 @@ function apply_event(PDO $pdo, array $cfg, int $uid, array $ev, int &$points, ar
         $t = (string)($ev['tower'] ?? '');
         if (!isset($cfg['lockedTowers'][$t])) return 'rejected';
         if (in_array($t, $unlocked, true)) return 'dup';
-        if ($points < $cfg['unlockCost']) return 'rejected';
-        $points -= $cfg['unlockCost'];
+        $cost = (int)($cfg['lockedTowers'][$t]['cost'] ?? $cfg['unlockCost']);
+        if ($points < $cost) return 'rejected';
+        $points -= $cost;
         $unlocked[] = $t;
         return 'ok';
     }

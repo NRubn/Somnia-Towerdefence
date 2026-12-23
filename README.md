@@ -10,6 +10,20 @@ Tower-Defense als Web-App und Android-App (TWA), offline spielbar.
 - `data/`       SQLite-Datenbank `somnia.sqlite` (wird automatisch angelegt), nicht öffentlich, nicht in Git
 - `public/game-config.json`  Level, Wellen, Türme-Freischaltung (gemeinsame Quelle für Client und Server)
 
+## Türme
+
+| Turm | Freischalten | Besonderheit |
+|---|---|---|
+| Traumfänger | frei | schnell und zuverlässig |
+| Seelenlicht | frei | verlangsamt Gegner |
+| Nachtschatten | 1.000 Punkte | Scharfschütze, hoher Schaden |
+| Sternenregen | 1.000 Punkte | Flächenschaden |
+| Windrose | 2.500 Punkte | schießt gleichzeitig in 8 Richtungen, ab Stufe 2 in 16. Kurze Reichweite, Geschosse treffen den ersten Gegner |
+| Lichtspeer | 2.500 Punkte | schießt nur waagerecht oder senkrecht, der Strahl geht bis zum Spielfeldrand und trifft jeden Gegner in der Linie einmal |
+
+- Preise stehen je Turm als `cost` in `public/game-config.json` (`lockedTowers`). Spielwerte (Schaden, Reichweite, Feuerrate) stehen in `public/assets/js/engine.js` im Objekt `TW`.
+- **Lichtspeer-Tipp:** Türme dürfen nicht auf dem Pfad stehen. Am besten setzt man ihn am Ende einer langen Geraden hinter eine Kurve, dann liegt die ganze Gerade in seiner Schusslinie. Der Turm wählt automatisch die Richtung mit den meisten Gegnern.
+
 ## Level, Lanes und Freischaltung
 
 Alle Werte stehen in `public/game-config.json` (gilt für Spiel und Server):
@@ -26,7 +40,7 @@ Alle Werte stehen in `public/game-config.json` (gilt für Spiel und Server):
 | 8 | Zufallslevel | 30 | 1 oder 2 (zufällig) | 70.000 Punkte |
 
 - **Lanes:** Bei mehreren Lanes laufen die Gegner auf allen Wegen gleichzeitig. Pro Takt erscheint auf jeder Lane ein Gegner, und die Welle hat entsprechend mehr Gegner (`countMul`). Türme dürfen nicht auf einem Pfad stehen und können mehrere Lanes zugleich abdecken.
-- **Punkte:** Es gibt keinen Level-Bonus mehr. Punkte einer Runde = Score ÷ 10, bei einem Sieg zusätzlich 500. Die Freischaltung eines Level kostet `unlockCost` (Level 1 hat 0 und ist immer frei). Türme kosten weiterhin 1000 Punkte (`unlockCost` auf oberster Ebene).
+- **Punkte:** Es gibt keinen Level-Bonus mehr. Punkte einer Runde = Score ÷ 10, bei einem Sieg zusätzlich 500. Die Freischaltung eines Level kostet `unlockCost` (Level 1 hat 0 und ist immer frei). Türme: siehe unten.
 - **Pfade:** Jede Lane ist eine Liste von Eckpunkten in Zellkoordinaten (Zellmitte = x+0.5, Start und Ziel außerhalb des Spielfelds bei -0.5 bzw. 16.5 / 11.5). `paths: null` erzeugt zufällige Lanes.
 - Spielstände älterer Versionen behalten ihre Punkte, die bisher freien Level 2, 3 und das Zufallslevel müssen jetzt freigeschaltet werden.
 

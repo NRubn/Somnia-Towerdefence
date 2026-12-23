@@ -8,7 +8,7 @@ Somnia Defense
 ## Kurzbeschreibung (75 Zeichen)
 Tower-Defense im Traumland: Türme bauen, Albträume abwehren – auch offline.
 
-## Vollständige Beschreibung (1479 Zeichen)
+## Vollständige Beschreibung (1635 Zeichen)
 Verteidige Somnia, die Traumwelt, gegen immer stärkere Albträume!
 
 Baue Türme entlang der Pfade, rüste sie auf und halte 20 bis 30 Wellen durch – inklusive Bosskämpfen alle fünf Wellen.
@@ -18,11 +18,13 @@ SPIELE ÜBERALL
 • Mit Konto: Punkte und Freischaltungen werden automatisch zwischen deinen Geräten abgeglichen
 • Ohne Konto: spiele als Gast, alles bleibt auf deinem Gerät
 
-VIER TÜRME, VIER STRATEGIEN
+SECHS TÜRME, SECHS STRATEGIEN
 • Traumfänger – schnell und zuverlässig
 • Seelenlicht – verlangsamt Gegner
 • Nachtschatten – Scharfschütze mit hohem Schaden (freischaltbar)
 • Sternenregen – Flächenschaden (freischaltbar)
+• Windrose – feuert in 8 Richtungen, ab Stufe 2 in 16 (freischaltbar)
+• Lichtspeer – durchschlägt jede Reihe von Gegnern in gerader Linie (freischaltbar)
 Jeder Turm lässt sich in drei Stufen verbessern oder mit Gewinn verkaufen.
 
 ACHT LEVEL, ZWEI LANES

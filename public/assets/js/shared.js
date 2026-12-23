@@ -9,6 +9,7 @@ export function runResult(lv, wave, score, won, secs) {
   const win = !!won && w >= lv.waves;
   return { score: s, wave: w, earned: Math.floor(s / 10) + (win ? 500 : 0), won: win };
 }
+export const towerCost = (cfg, id) => (cfg.lockedTowers[id] && cfg.lockedTowers[id].cost) ?? cfg.unlockCost;
 /** Stand = Basis (Server) + noch nicht gesendete Ereignisse. */
 export function derive(base, outbox, cfg) {
   let points = base.points;
@@ -18,8 +19,8 @@ export function derive(base, outbox, cfg) {
     if (e.type === "run") {
       const lv = cfg.levels[e.level];
       if (lv && levels.has(lv.id)) points += runResult(lv, e.wave, e.score, e.won, e.secs).earned;
-    } else if (e.type === "unlock" && cfg.lockedTowers[e.tower] && !unlocked.has(e.tower) && points >= cfg.unlockCost) {
-      points -= cfg.unlockCost;
+    } else if (e.type === "unlock" && cfg.lockedTowers[e.tower] && !unlocked.has(e.tower) && points >= towerCost(cfg, e.tower)) {
+      points -= towerCost(cfg, e.tower);
       unlocked.add(e.tower);
     } else if (e.type === "unlockLevel") {
       const lv = cfg.levels[e.level];

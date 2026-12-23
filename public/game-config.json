@@ -7,11 +7,23 @@
  "lockedTowers": {
   "nacht": {
    "name": "Nachtschatten",
-   "desc": "Scharfschütze mit hohem Schaden"
+   "desc": "Scharfschütze mit hohem Schaden",
+   "cost": 1000
   },
   "stern": {
    "name": "Sternenregen",
-   "desc": "Flächenschaden um das Ziel"
+   "desc": "Flächenschaden um das Ziel",
+   "cost": 1000
+  },
+  "wind": {
+   "name": "Windrose",
+   "desc": "Schießt in 8 Richtungen, ab Stufe 2 in 16 – kurze Reichweite",
+   "cost": 2500
+  },
+  "speer": {
+   "name": "Lichtspeer",
+   "desc": "Durchschlag waagerecht und senkrecht – ideal für lange Geraden",
+   "cost": 2500
   }
  },
  "levels": {
